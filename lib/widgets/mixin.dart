@@ -2,35 +2,52 @@ import 'package:flutter/material.dart';
 
 import '../src/translation.dart';
 
+/// A mixin to simplify locale, translation, and text direction handling in `StatefulWidget`s.
+///
+/// Provides convenient methods for accessing translations, numeric formatting,
+/// and locale changes. Automatically listens to translation changes when used.
 mixin TranslationMixin<S extends StatefulWidget> on State<S> {
+  /// Name used for context-specific translation keys.
   String get name;
 
+  /// Whether the mixin should automatically listen to translator changes.
   bool get translationAutoMode => true;
 
+  /// Whether the mixin should automatically listen to general translation changes.
   bool get translationChangedMode => true;
 
+  /// Current active locale.
   Locale get locale => Translation.i.locale;
 
+  /// Current language code.
   String get languageCode => Translation.languageCode;
 
+  /// Current text direction based on locale.
   TextDirection get textDirection => Translation.textDirection;
 
+  /// List of supported locales.
   List<Locale> get supportedLocales => List.of(Translation.i.supportedLocales);
 
+  /// Change the current locale.
   void changeLocale(Locale? value) => Translation.changeLocale(value);
 
+  /// Open a locale selection dialog.
   void selectLocale(BuildContext context, [String? reason]) {
     Translation.selectLocale(context, reason);
   }
 
+  /// Translate a string using the current locale.
   String tr(String value) => Translation.tr(value);
 
+  /// Translate a string and apply numerical digit replacement if needed.
   String trNum(String value, {bool applyRtl = true}) {
     return Translation.trNum(value, applyRtl: applyRtl);
   }
 
+  /// Alias for `tr`.
   String translate(String value) => Translation.tr(value);
 
+  /// Localize a string using a key and optional arguments.
   String localize(
     String key, {
     String? defaultValue,
@@ -52,6 +69,7 @@ mixin TranslationMixin<S extends StatefulWidget> on State<S> {
     );
   }
 
+  /// Localize a list of strings.
   List<String> localizes(
     String key, {
     List<String>? defaultValue,
@@ -73,6 +91,7 @@ mixin TranslationMixin<S extends StatefulWidget> on State<S> {
     );
   }
 
+  /// Get a localized object of type `E` from translation data.
   E? get<E extends Object?>({
     String? key,
     String? path,
@@ -92,6 +111,7 @@ mixin TranslationMixin<S extends StatefulWidget> on State<S> {
     );
   }
 
+  /// Get a list of localized objects of type `E` from translation data.
   List<E> gets<E extends Object?>({
     String? key,
     String? path,
@@ -111,6 +131,7 @@ mixin TranslationMixin<S extends StatefulWidget> on State<S> {
     );
   }
 
+  /// Trigger a rebuild when translation changes.
   void translationChanged() {
     if (!mounted) return;
     setState(() {});

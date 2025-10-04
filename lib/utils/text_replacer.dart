@@ -1,20 +1,39 @@
-const _kConditional = r'\{([^?]+)\?\s*"([^"]+)"\s*:\s*"([^"]+)"}';
-const _kMapped = r'\{([^:]+):\s*\{([^}]+)\}\}';
-
+/// A utility class for performing **conditional and mapped text replacements**.
+///
+/// Supports:
+/// - Conditional expressions `{CONDITION ? "trueText" : "falseText"}`
+/// - Mapped expressions `{KEY: {a:valueA, b:valueB}}`
+/// - Placeholder substitution from a provided `Map<String, Object?>`
+///
+/// Example:
+/// ```dart
+/// final input = '{IS_LOADING ? "Loading..." : "{COUNT > 1 ? "COUNT items" : "{COUNT == 1 ? "One item" : "No items"}"}"}';
+/// TextReplacer.replace(input, {'COUNT': 1, 'IS_LOADING': true});  // Loading...
+/// TextReplacer.replace(input, {'COUNT': 0, 'IS_LOADING': false}); // No items
+/// TextReplacer.replace(input, {'COUNT': 1, 'IS_LOADING': false}); // One item
+/// TextReplacer.replace(input, {'COUNT': 2, 'IS_LOADING': false}); // 2 items
+/// ```
 class TextReplacer {
   const TextReplacer._();
 
+  /// Conditional regex: `{CONDITION ? "trueValue" : "falseValue"}`
+  static const _kConditional = r'\{([^?]+)\?\s*"([^"]+)"\s*:\s*"([^"]+)"}';
+
+  /// Mapped regex: `{KEY: {a:valueA, b:valueB}}`
+  static const _kMapped = r'\{([^:]+):\s*\{([^}]+)\}\}';
+
+  /// Replaces uppercase placeholders with corresponding values from [args].
   static String _v(String input, Map<String, Object?> args, bool replace) {
     return input.replaceAllMapped(RegExp(r'\b[A-Z_]+\b'), (m) {
       final key = m.group(0);
-      if (args.containsKey(key)) {
-        return args[key].toString();
-      }
+      if (args.containsKey(key)) return args[key].toString();
       return replace ? key ?? '' : '';
     });
   }
 
+  /// Evaluates a boolean or numeric/string comparison expression.
   static bool _e(String expr) {
+    // Numeric expressions: e.g., 2 > 1
     final numeric = RegExp(r'^(\d+)\s*(==|!=|>=|<=|>|<)\s*(\d+)$');
 
     if (numeric.hasMatch(expr)) {
@@ -41,6 +60,7 @@ class TextReplacer {
       }
     }
 
+    // Boolean expressions: e.g., true == false
     final boolean = RegExp(r"^(true|false)\s*(==|!=)\s*(true|false)$",
         caseSensitive: false);
 
@@ -60,14 +80,14 @@ class TextReplacer {
       }
     }
 
+    // String expressions: e.g., STATUS == active
     final string = RegExp(r"^(.+?)\s*(==|!=)\s*(.+?)$");
 
     if (string.hasMatch(expr)) {
       final m = string.firstMatch(expr)!;
-      final l = m.group(1)!.trim().replaceAll("'", '').replaceAll('"', '');
+      final l = m.group(1)!.trim().replaceAll('"', '').replaceAll("'", '');
       final o = m.group(2)!;
-      final r = m.group(3)!.trim().replaceAll("'", '').replaceAll('"', '');
-
+      final r = m.group(3)!.trim().replaceAll('"', '').replaceAll("'", '');
       switch (o) {
         case '==':
           return l == r;
@@ -78,30 +98,27 @@ class TextReplacer {
       }
     }
 
-    if (expr.trim().toLowerCase() == 'true') return true;
-
-    return false;
+    return expr.trim().toLowerCase() == 'true';
   }
 
+  /// Handles conditional replacements `{CONDITION ? "trueValue" : "falseValue"}`
   static String _con(String input, Map<String, Object?> args) {
     try {
       return input.replaceAllMapped(RegExp(_kConditional), (m) {
         final condition = m.group(1)!.trim();
-        final a = m.group(2)!.trim().replaceAll("'", '').replaceAll('"', '');
-        final b = m.group(3)!.trim().replaceAll("'", '').replaceAll('"', '');
-
+        final a = m.group(2)!.trim().replaceAll('"', '').replaceAll("'", '');
+        final b = m.group(3)!.trim().replaceAll('"', '').replaceAll("'", '');
         final resolvedCondition = _v(condition, args, false);
         final result = _e(resolvedCondition);
-
         final chosen = result ? a : b;
-        final output = replace(chosen, args);
-        return output;
+        return replace(chosen, args);
       });
     } catch (_) {
       return input;
     }
   }
 
+  /// Handles mapped replacements `{KEY: {a:valueA, b:valueB}}`
   static String _map(String input, Map<String, Object?> args) {
     try {
       return input.replaceAllMapped(RegExp(_kMapped), (m) {
@@ -111,15 +128,12 @@ class TextReplacer {
           final parts = e.split(':');
           return MapEntry(parts[0].trim(), parts[1].trim());
         });
-
         final map = Map.fromEntries(entries);
-
         if (args.containsKey(name)) {
           final key = args[name];
           final value = map[key];
           return value != null ? replace(value, args) : '';
         }
-
         return m.group(0)!;
       });
     } catch (_) {
@@ -127,6 +141,7 @@ class TextReplacer {
     }
   }
 
+  /// Checks if the input contains any conditional or mapped expressions.
   static bool _replaceable(String input) {
     if (RegExp(_kConditional).hasMatch(input)) return true;
     if (RegExp(_kMapped).hasMatch(input)) return true;
@@ -157,16 +172,13 @@ class TextReplacer {
   /// TextReplacer.replace(inp4, {"TIME": "b"}); // Last seen: 3 min ago
   static String replace(String input, Map<String, Object?> args) {
     if (!_replaceable(input)) return _v(input, args, true);
-    if (RegExp(_kConditional).hasMatch(input)) {
-      input = _con(input, args);
-    }
-    if (RegExp(_kMapped).hasMatch(input)) {
-      input = _map(input, args);
-    }
+    if (RegExp(_kConditional).hasMatch(input)) input = _con(input, args);
+    if (RegExp(_kMapped).hasMatch(input)) input = _map(input, args);
     return replace(input, args);
   }
 }
 
+/// Extension for `String` to allow direct replacement calls.
 extension TextReplacerHelper on String {
   /// ```
   /// final inp = '{IS_LOADING ? "Loading..." : "{COUNT > 1 ? "COUNT items" : "{COUNT == 1 ? "One item" : "No items"}"}"}';
@@ -191,9 +203,7 @@ extension TextReplacerHelper on String {
   /// inp4.replace({"TIME": "a"}); // Last seen: now
   /// inp4.replace({"TIME": "b"}); // Last seen: 3 min ago
   ///
-  String replace([
-    Map<String, Object?> args = const {},
-  ]) {
+  String replace([Map<String, Object?> args = const {}]) {
     return TextReplacer.replace(this, args);
   }
 }

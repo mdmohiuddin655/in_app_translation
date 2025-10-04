@@ -14,8 +14,11 @@ import '../contents/language_names_in_english.dart';
 import '../contents/language_names_in_native.dart';
 import '../contents/language_numerical_digits.dart';
 
+/// List of all countries initialized from English names.
 final kCountries = kCountryNamesInEnglish.keys.map(Country.fromCode);
 
+/// A class representing country-related information, including codes, currencies,
+/// flags, languages, names, nationalities, and phone codes.
 class Country {
   final String code;
   final String? codeInIso3;
@@ -53,10 +56,14 @@ class Country {
     this.phoneCode,
   });
 
+  /// Factory constructor to create a [Country] from a 2-letter country code.
+  /// Optionally specify a language code.
   factory Country.fromCode(String code, [String? languageCode]) {
     code = code.toUpperCase();
     languageCode ??= kCountryLanguageCodes[code];
     languageCode = languageCode?.toLowerCase();
+
+    // Special handling for Chinese variants
     if (["CN", "TW"].contains(code)) {
       languageCode = "zh_$code";
     }
@@ -81,6 +88,7 @@ class Country {
     );
   }
 
+  /// Attempts to parse a locale string (e.g., `"en_US"`) into a [Country] instance.
   static Country? tryParse(String locale) {
     if (locale.trim().isEmpty) return null;
     List<String> codes = [];
@@ -90,13 +98,13 @@ class Country {
       codes = locale.split("-");
     }
     if (codes.length != 2) return null;
-    String lc = codes.elementAt(0);
-    String cc = codes.elementAt(1);
-    return Country.fromCode(cc, lc);
+    return Country.fromCode(codes[1], codes[0]);
   }
 
+  /// Returns the locale representation of the country.
   String get locale => "${languageCode}_$code";
 
+  /// Search country by code or name.
   bool searchCountry(String query) {
     if (query.startsWith("+")) query = query.replaceAll("+", "").trim();
     final name = this.name ?? "";
@@ -104,6 +112,7 @@ class Country {
         name.toLowerCase().startsWith(query.toLowerCase());
   }
 
+  /// Search country by currency code or name.
   bool searchCurrency(String query) {
     if (query.startsWith("+")) query = query.replaceAll("+", "").trim();
     final currencyCode = this.currencyCode ?? "";
@@ -112,6 +121,7 @@ class Country {
         currencyName.toLowerCase().startsWith(query.toLowerCase());
   }
 
+  /// Search country by language code, name, or country name.
   bool searchLanguage(String query) {
     if (query.startsWith("+")) query = query.replaceAll("+", "").trim();
     final languageCode = this.languageCode ?? "";
@@ -122,6 +132,7 @@ class Country {
         name.toLowerCase().startsWith(query.toLowerCase());
   }
 
+  /// Search country by phone code, country code, or name.
   bool searchPhone(String query) {
     if (query.startsWith("+")) query = query.replaceAll("+", "").trim();
     final phoneCode = this.phoneCode ?? "";
@@ -131,6 +142,7 @@ class Country {
         name.toLowerCase().startsWith(query.toLowerCase());
   }
 
+  /// Returns a `Map` of all fields for serialization or comparison.
   Map<String, dynamic> get source {
     return {
       "code": code,
