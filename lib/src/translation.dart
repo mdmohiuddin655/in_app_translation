@@ -4,26 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:in_app_remote/remote.dart';
 import 'package:in_app_translator/in_app_translator.dart';
 
-import '../contents/country_flags.dart';
 import '../contents/language_numerical_digits.dart';
 import '../contents/rtl_directional_languages.dart';
-import '../models/language.dart';
-import '../models/map_reader.dart';
-import '../models/text_replacer.dart';
-import '../models/texture_icons.dart';
+import '../extensions/locale.dart';
+import '../utils/map_reader.dart';
+import '../utils/text_replacer.dart';
+import 'delegate.dart';
 
 const kDefaultTranslationName = "translations";
 const kDefaultTranslationPath = "localizations";
-
-abstract class TranslationDelegate extends RemoteDelegate {
-  const TranslationDelegate();
-
-  Future<Object?> get defaultLocale;
-
-  Future<void> changed(Locale locale);
-
-  Future<Locale?> select(BuildContext context, String? reason);
-}
 
 class Translation extends Remote<TranslationDelegate> {
   Translation._();
@@ -38,6 +27,8 @@ class Translation extends Remote<TranslationDelegate> {
 
   String _defaultPath = kDefaultTranslationPath;
   Translator? _translator;
+
+  Translator? get translator => _translator;
 
   bool _autoTranslateEnable = false;
 
@@ -431,6 +422,14 @@ class Translation extends Remote<TranslationDelegate> {
     return i._ln(value, applyRtl: applyRtl);
   }
 
+  static Future<String?> translate(String input, [Locale? locale]) async {
+    if (input.isEmpty) return null;
+    if (_i?._translator != null) {
+      return i._translator!.translate(input, locale ?? i.locale);
+    }
+    return null;
+  }
+
   /// ```
   /// final inp1 = "There {NUMBER > 1 ? \"are NUMBER items\" : \"is an item\"} in stock";
   /// Translation.lt("key", defaultValue: inp1, args: {'NUMBER': 1}); // There is an item in stock
@@ -585,388 +584,4 @@ class Translation extends Remote<TranslationDelegate> {
     _translator?.dispose();
     super.dispose();
   }
-}
-
-extension TranslationStringHelper on String {
-  String get lt => trWithOption();
-
-  String get tr => Translation.tr(this);
-
-  String get trNumber => trWithOption(applyNumber: true, applyRtl: true);
-
-  String trWithOption({
-    String? name,
-    String? defaultValue,
-    String Function(String)? replace,
-    bool applyNumber = false,
-    bool applyRtl = false,
-    bool applyTranslator = true,
-  }) {
-    return Translation.localize(
-      this,
-      name: name,
-      defaultValue: defaultValue,
-      replace: replace,
-      applyNumber: applyNumber,
-      applyRtl: applyRtl,
-      applyTranslator: applyTranslator,
-    );
-  }
-}
-
-extension TranslationNumberHelper on num {
-  String get trNumber => trNumWithOption();
-
-  String trNumWithOption({bool applyRtl = true}) {
-    return Translation.trNum(toString(), applyRtl: applyRtl);
-  }
-}
-
-mixin TranslationMixin<S extends StatefulWidget> on State<S> {
-  String get name;
-
-  bool get translationAutoMode => true;
-
-  bool get translationChangedMode => true;
-
-  Locale get locale => Translation.i.locale;
-
-  String get languageCode => Translation.languageCode;
-
-  TextDirection get textDirection => Translation.textDirection;
-
-  List<Locale> get supportedLocales => List.of(Translation.i.supportedLocales);
-
-  void changeLocale(Locale? value) => Translation.changeLocale(value);
-
-  void selectLocale(BuildContext context, [String? reason]) {
-    Translation.selectLocale(context, reason);
-  }
-
-  String tr(String value) => Translation.tr(value);
-
-  String trNum(String value, {bool applyRtl = true}) {
-    return Translation.trNum(value, applyRtl: applyRtl);
-  }
-
-  String translate(String value) => Translation.tr(value);
-
-  String localize(
-    String key, {
-    String? defaultValue,
-    String Function(String)? replace,
-    bool applyNumber = false,
-    bool applyTranslator = true,
-    bool applyRtl = false,
-    Map<String, Object?>? args,
-  }) {
-    return Translation.localize(
-      key,
-      name: name,
-      defaultValue: defaultValue,
-      replace: replace,
-      applyNumber: applyNumber,
-      applyRtl: applyRtl,
-      applyTranslator: applyTranslator,
-      args: args,
-    );
-  }
-
-  List<String> localizes(
-    String key, {
-    List<String>? defaultValue,
-    String Function(String)? replace,
-    bool applyNumber = false,
-    bool applyRtl = false,
-    bool applyTranslator = true,
-    Map<String, Object?>? args,
-  }) {
-    return Translation.localizes(
-      key,
-      name: name,
-      defaultValue: defaultValue,
-      replace: replace,
-      applyNumber: applyNumber,
-      applyTranslator: applyTranslator,
-      applyRtl: applyRtl,
-      args: args,
-    );
-  }
-
-  E? get<E extends Object?>({
-    String? key,
-    String? path,
-    E? defaultValue,
-    E? Function(Object?)? parser,
-    bool applyTranslator = true,
-    List<String> autoTranslatorFields = const [],
-  }) {
-    return Translation.get(
-      key: key,
-      path: path,
-      name: name,
-      defaultValue: defaultValue,
-      parser: parser,
-      applyTranslator: applyTranslator,
-      autoTranslatorFields: autoTranslatorFields,
-    );
-  }
-
-  List<E> gets<E extends Object?>({
-    String? key,
-    String? path,
-    List<E>? defaultValue,
-    bool applyTranslator = true,
-    E? Function(Object?)? parser,
-    List<String> autoTranslatorFields = const [],
-  }) {
-    return Translation.gets(
-      key: key,
-      path: path,
-      name: name,
-      defaultValue: defaultValue,
-      applyTranslator: applyTranslator,
-      autoTranslatorFields: autoTranslatorFields,
-      parser: parser,
-    );
-  }
-
-  void translationChanged() {
-    if (!mounted) return;
-    setState(() {});
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    if (translationAutoMode) {
-      Translation.i._translator?.addListener(translationChanged);
-    }
-    if (translationChangedMode) {
-      Translation.i.addListener(translationChanged);
-    }
-  }
-
-  @override
-  void dispose() {
-    if (translationAutoMode) {
-      Translation.i._translator?.removeListener(translationChanged);
-    }
-    if (translationChangedMode) {
-      Translation.i.removeListener(translationChanged);
-    }
-    super.dispose();
-  }
-}
-
-class TranslationProvider extends StatefulWidget {
-  final Object? defaultLocale;
-  final Iterable supportedLocales;
-  final bool connection;
-  final bool listening;
-  final bool notifiable;
-  final bool showLogs;
-  final Set<String>? paths;
-  final TranslationDelegate? delegate;
-  final Widget child;
-  final VoidCallback? onReady;
-
-  const TranslationProvider({
-    super.key,
-    this.delegate,
-    this.defaultLocale,
-    this.connection = false,
-    this.listening = false,
-    this.notifiable = false,
-    this.showLogs = false,
-    this.supportedLocales = const [],
-    this.paths,
-    this.onReady,
-    required this.child,
-  });
-
-  @override
-  State<TranslationProvider> createState() => _TranslationProviderState();
-}
-
-class _TranslationProviderState extends State<TranslationProvider>
-    with WidgetsBindingObserver {
-  void changed() {
-    if (!mounted) return;
-    setState(() {});
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    Translation.init(
-      connected: widget.connection,
-      showLogs: widget.showLogs,
-      listening: widget.listening,
-      paths: widget.paths,
-      delegate: widget.delegate,
-      defaultLocale:
-          widget.defaultLocale ??
-          WidgetsBinding.instance.platformDispatcher.locales.firstOrNull,
-      supportedLocales: widget.supportedLocales,
-      onReady: widget.onReady,
-    );
-    if (widget.notifiable) {
-      Translation.i.addListener(changed);
-      Translation.i._translator?.addListener(changed);
-    }
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    if (widget.notifiable) {
-      Translation.i.removeListener(changed);
-      Translation.i._translator?.removeListener(changed);
-    }
-    Translation.i.dispose();
-    super.dispose();
-  }
-
-  @override
-  void didChangeLocales(List<Locale>? locales) {
-    super.didChangeLocales(locales);
-    final currentLocale = locales?.firstOrNull;
-    Translation.changeLocale(currentLocale);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return widget.child;
-  }
-}
-
-enum TranslationButtonType {
-  flagOnly,
-  nameOnly,
-  nameInEnOnly,
-  codeOnly,
-  flagAndName,
-  flagAndNameInEn,
-  flagAndCode;
-
-  String _(Language language) {
-    final code = language.code.split("_").first.toUpperCase();
-    final name = language.nameInNative ?? language.name ?? code;
-    final nameInEn = language.name ?? language.nameInNative ?? code;
-    final flag = kCountryFlags[language.countryCode] ?? kCountryFlags["US"]!;
-    return switch (this) {
-      TranslationButtonType.nameOnly => name,
-      TranslationButtonType.nameInEnOnly => nameInEn,
-      TranslationButtonType.codeOnly => code,
-      TranslationButtonType.flagOnly => flag,
-      TranslationButtonType.flagAndName => "$flag  $name",
-      TranslationButtonType.flagAndNameInEn => "$flag  $nameInEn",
-      TranslationButtonType.flagAndCode => "$flag  $code",
-    };
-  }
-
-  String text(
-    Locale locale, {
-    bool markAsDefault = false,
-    TextureIcons selectedIcon = TextureIcons.none,
-  }) {
-    String value = _(
-      Language.fromCode(locale.languageCode, locale.countryCode),
-    );
-    if (markAsDefault && Translation.i.defaultLocale == locale) {
-      value = "$value (Default)";
-    }
-    if (!selectedIcon.isNone && Translation.i.locale == locale) {
-      value = "$value ${selectedIcon.icon}";
-    }
-    return value;
-  }
-}
-
-extension TranslationLocale on Locale {
-  String get formatedLanguageCode {
-    String l = languageCode;
-    if (l == "zh") {
-      String? c = countryCode?.toUpperCase();
-      if (c == null || c.isEmpty) c = "CN";
-      l = "${l}_$c";
-    }
-    return l;
-  }
-
-  String get text => textWithOptions();
-
-  String textWithOptions({
-    TranslationButtonType type = TranslationButtonType.flagAndNameInEn,
-    bool markAsDefault = false,
-    TextureIcons selectedIcon = TextureIcons.none,
-  }) {
-    return type.text(
-      this,
-      markAsDefault: markAsDefault,
-      selectedIcon: selectedIcon,
-    );
-  }
-}
-
-class TranslationButton extends StatefulWidget {
-  final String reason;
-  final bool ignorePointer;
-  final EdgeInsets? padding;
-  final BoxDecoration? decoration;
-  final TranslationButtonType type;
-  final bool markAsDefault;
-  final TextStyle? textStyle;
-  final Widget Function(BuildContext context, String text)? builder;
-  final ValueChanged<Locale>? onChanged;
-
-  const TranslationButton({
-    super.key,
-    this.reason = "bottom_sheet",
-    this.ignorePointer = false,
-    this.decoration,
-    this.padding,
-    this.type = TranslationButtonType.flagAndCode,
-    this.markAsDefault = false,
-    this.textStyle,
-    this.builder,
-    this.onChanged,
-  });
-
-  @override
-  State<TranslationButton> createState() => _TranslationButtonState();
-}
-
-class _TranslationButtonState extends State<TranslationButton>
-    with TranslationMixin {
-  @override
-  void translationChanged() {
-    super.translationChanged();
-    if (widget.onChanged != null) widget.onChanged!(locale);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final text = widget.type.text(locale, markAsDefault: widget.markAsDefault);
-    Widget child = Container(
-      decoration: widget.decoration ?? BoxDecoration(color: Colors.transparent),
-      padding: widget.padding,
-      child: Text(text, textDirection: textDirection, style: widget.textStyle),
-    );
-    if (widget.builder != null) {
-      child = widget.builder!(context, text);
-    }
-    if (!widget.ignorePointer) {
-      return GestureDetector(
-        onTap: () => Translation.selectLocale(context),
-        child: child,
-      );
-    }
-    return child;
-  }
-
-  @override
-  String get name => "translation:button";
 }

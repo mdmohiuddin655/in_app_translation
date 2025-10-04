@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:in_app_translation/in_app_translation.dart';
-import 'package:in_app_translation/models.dart';
 import 'package:in_app_translator/in_app_translator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:translator/translator.dart' hide Translation;
