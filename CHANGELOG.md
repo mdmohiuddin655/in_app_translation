@@ -1,3 +1,9 @@
+## 1.0.1
+
+- Improve auto translator
+- Lazy loading support
+- LogThrow support
+
 ## 1.0.0
 
 - Locale management with `TranslationDelegate`

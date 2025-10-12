@@ -100,25 +100,25 @@ packages:
     dependency: transitive
     description:
       name: in_app_remote
-      sha256: f705e2906c4d0f8e61700762f32c92aab42acb3435fb0cc596dd7dfa62cecd3c
+      sha256: "99cbe0b94481ff8795d9b8f059e062b16f89545f8244657cbe698464878fd75a"
       url: "https://pub.dev"
     source: hosted
-    version: "1.0.0"
+    version: "1.0.1"
   in_app_translation:
     dependency: "direct main"
     description:
       path: ".."
       relative: true
     source: path
-    version: "1.0.0"
+    version: "1.0.1"
   in_app_translator:
     dependency: "direct main"
     description:
       name: in_app_translator
-      sha256: "8322317ad43a135f1669b3d54228335d14c32ccdd17d0a41e6d5c9972ce8f5f8"
+      sha256: e62b66e9e7229293ae931c759253b5455b08e826aafe375d19197209862e3f21
       url: "https://pub.dev"
     source: hosted
-    version: "1.0.1"
+    version: "1.0.2"
   leak_tracker:
     dependency: transitive
     description:

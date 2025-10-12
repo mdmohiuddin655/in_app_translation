@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:in_app_remote/remote.dart';
 import 'package:in_app_translator/in_app_translator.dart';
@@ -31,6 +32,8 @@ class Translation extends Remote<TranslationDelegate> {
   // INITIAL PART
   // ---------------------------------------------------------------------------
 
+  bool _logThrowEnabled = kDebugMode;
+
   String _defaultPath = kDefaultTranslationPath;
   Translator? _translator;
 
@@ -54,6 +57,8 @@ class Translation extends Remote<TranslationDelegate> {
     Set<String>? paths,
     Set<String>? symmetricPaths,
     bool connected = false,
+    bool lazy = false,
+    bool logThrowEnabled = kDebugMode,
     bool listening = true,
     bool showLogs = true,
     bool autoTranslateMode = true,
@@ -64,6 +69,7 @@ class Translation extends Remote<TranslationDelegate> {
     Object? fallbackLocale,
     Iterable? supportedLocales,
   }) async {
+    i._logThrowEnabled = logThrowEnabled;
     i._defaultPath = defaultPath;
     i.defaultLocaleOrNull = parseLocale(
       defaultLocale ?? await delegate?.defaultLocale,
@@ -81,11 +87,13 @@ class Translation extends Remote<TranslationDelegate> {
         defaultPath,
         if (symmetricPaths != null) ...symmetricPaths,
       },
+      lazy: lazy,
+      logThrowEnabled: logThrowEnabled,
       listening: listening,
       showLogs: showLogs,
       onReady: () {
         if (translator != null) {
-          i._translator = Translator(
+          i._translator = Translator.create(
             defaultLocale: i.locale,
             fallbackLocale: i.fallbackLocale,
             delegate: translator,
@@ -182,6 +190,22 @@ class Translation extends Remote<TranslationDelegate> {
     Translation.i._translator?.locale = i.locale;
   }
 
+  /// Changes the current locale.
+  static Future<void> downloadLocale(
+    Object? locale, {
+    bool changeLocale = true,
+    ValueChanged<double>? onProgress,
+  }) async {
+    final l = parseLocale(locale);
+    if (l == null || l == i.locale || i._translator == null) return;
+    i._translator?.translateAll(
+      l,
+      changeLocale: changeLocale,
+      onProgress: onProgress,
+    );
+    if (changeLocale) i.locale = l;
+  }
+
   /// Changes the default locale.
   static void changeDefaultLocale(Object? value) {
     Translation.i.defaultLocale = parseLocale(value);
@@ -200,6 +224,7 @@ class Translation extends Remote<TranslationDelegate> {
       if (locale == null) return null;
       changeLocale(locale);
     } catch (msg) {
+      if (i._logThrowEnabled) rethrow;
       i.log(msg);
     }
   }
@@ -213,6 +238,7 @@ class Translation extends Remote<TranslationDelegate> {
       if (i.delegate == null) return null;
       return i.delegate!.select(context, reason);
     } catch (msg) {
+      if (i._logThrowEnabled) rethrow;
       i.log(msg);
       return null;
     }

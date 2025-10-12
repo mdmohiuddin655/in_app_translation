@@ -1,6 +1,6 @@
 name: in_app_translation
 description: "A powerful Flutter localization and auto-translation manager."
-version: 1.0.0
+version: 1.0.1
 repository: https://github.com/Mohiuddin655-PUB/in_app_translation
 
 environment:
@@ -10,8 +10,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  in_app_remote: ^1.0.0
-  in_app_translator: ^1.0.1
+  in_app_remote: ^1.0.1
+  in_app_translator: ^1.0.2
 
 dev_dependencies:
   flutter_test:
